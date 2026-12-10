@@ -1,3 +1,4 @@
+/* global URL, fetch, process, console */
 // Make a 3D header for every row of clients.json: [{ "id": "acme", "photo": "https://...", "headline": "..." }]
 // Usage: DEPTHLINE_KEY=dl_live_... node batch.mjs
 import { readFileSync, mkdirSync, writeFileSync } from 'node:fs';

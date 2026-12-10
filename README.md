@@ -1,5 +1,7 @@
 # 3D Pic Split API examples
 
+![A 3D header made from one photo, moving with the mouse](demo.gif)
+
 Turn one photo into a layered 3D website header: the photo is split into depth layers, the hidden parts behind each layer are filled in, and your headline sits between the layers as real text. The header moves with the mouse, the scroll and phone tilt.
 
 These scripts use the [3D Pic Split](https://3dpicsplit.com) REST API. Your first header is free.

@@ -1,3 +1,4 @@
+/* global URL, fetch, process, console, setTimeout */
 // Turn photos into 3D website headers with the 3D Pic Split API.
 // Usage: DEPTHLINE_KEY=dl_live_... node make-header.mjs <photo-url> "<headline>"
 // Writes header.html (paste-ready) next to this file.
