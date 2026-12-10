@@ -1,0 +1,260 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "3D Pic Split API",
+    "version": "1.0.0",
+    "summary": "Turn one photo into a layered 3D website header.",
+    "description": "Send a photo (or a photo URL) and get back a website header cut into depth layers that move with the mouse, the scroll and phone tilt, with your headline as real text between them. A header takes about 1 to 2 minutes: create it, then check it every few seconds until status is done or failed. Each new header or re-split uses 1 credit. New accounts get one free header and one API key.",
+    "contact": { "name": "Gold Standard Web", "email": "hello@goldstandardweb.com", "url": "https://3dpicsplit.com/developers/" },
+    "termsOfService": "https://3dpicsplit.com/terms/"
+  },
+  "externalDocs": { "description": "Docs", "url": "https://3dpicsplit.com/docs/" },
+  "servers": [{ "url": "https://3dpicsplit.com/api" }],
+  "security": [{ "apiKey": [] }],
+  "tags": [
+    { "name": "Account", "description": "Your plan and credits." },
+    { "name": "Headers", "description": "Make, change and download 3D headers." }
+  ],
+  "paths": {
+    "/v1/me": {
+      "get": {
+        "tags": ["Account"],
+        "operationId": "getMe",
+        "summary": "Your plan and credits left",
+        "responses": {
+          "200": { "description": "Your account.", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Me" } } } },
+          "401": { "$ref": "#/components/responses/Auth" }
+        }
+      }
+    },
+    "/v1/heroes": {
+      "get": {
+        "tags": ["Headers"],
+        "operationId": "listHeroes",
+        "summary": "All your headers, newest first",
+        "responses": {
+          "200": {
+            "description": "Your headers.",
+            "content": { "application/json": { "schema": { "type": "object", "required": ["heroes"], "properties": { "heroes": { "type": "array", "items": { "$ref": "#/components/schemas/Hero" } } } } } }
+          },
+          "401": { "$ref": "#/components/responses/Auth" }
+        }
+      },
+      "post": {
+        "tags": ["Headers"],
+        "operationId": "createHero",
+        "summary": "Make a header (1 credit)",
+        "description": "Send exactly one of imageBase64, imageUrl or prompt, plus optional settings. Answers 202 right away with status queued; poll GET /v1/heroes/{id} until status is done or failed.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/CreateHero" },
+              "example": { "imageUrl": "https://example.com/team-photo.jpg", "settings": { "headline": "Built to last" } }
+            }
+          }
+        },
+        "responses": {
+          "202": { "description": "Queued.", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Hero" } } } },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Auth" },
+          "402": { "$ref": "#/components/responses/Credits" },
+          "413": { "description": "Images must be 12 MB or smaller.", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } } },
+          "415": { "description": "Use a JPEG, PNG or WebP photo.", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } } }
+        }
+      }
+    },
+    "/v1/heroes/{id}": {
+      "parameters": [{ "$ref": "#/components/parameters/HeroId" }],
+      "get": {
+        "tags": ["Headers"],
+        "operationId": "getHero",
+        "summary": "One header, with its layer image links when done",
+        "responses": {
+          "200": { "description": "The header.", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Hero" } } } },
+          "401": { "$ref": "#/components/responses/Auth" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      },
+      "patch": {
+        "tags": ["Headers"],
+        "operationId": "updateHero",
+        "summary": "Change settings (free)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "type": "object", "required": ["settings"], "properties": { "settings": { "$ref": "#/components/schemas/Settings" } } },
+              "example": { "settings": { "headline": "Open late on Fridays", "spot": "lower-left" } }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "The changed header.", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Hero" } } } },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Auth" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      },
+      "delete": {
+        "tags": ["Headers"],
+        "operationId": "deleteHero",
+        "summary": "Delete a header",
+        "responses": {
+          "204": { "description": "Deleted." },
+          "401": { "$ref": "#/components/responses/Auth" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      }
+    },
+    "/v1/heroes/{id}/resplit": {
+      "parameters": [{ "$ref": "#/components/parameters/HeroId" }],
+      "post": {
+        "tags": ["Headers"],
+        "operationId": "resplitHero",
+        "summary": "Split the same photo again (1 credit)",
+        "responses": {
+          "202": { "description": "Queued.", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Hero" } } } },
+          "401": { "$ref": "#/components/responses/Auth" },
+          "402": { "$ref": "#/components/responses/Credits" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "409": { "$ref": "#/components/responses/Busy" }
+        }
+      }
+    },
+    "/v1/heroes/{id}/embed": {
+      "parameters": [{ "$ref": "#/components/parameters/HeroId" }],
+      "get": {
+        "tags": ["Headers"],
+        "operationId": "getHeroEmbed",
+        "summary": "Ready-to-paste HTML",
+        "parameters": [{ "name": "h", "in": "query", "required": false, "description": "Set to 2 for an H2 headline instead of H1.", "schema": { "type": "string", "enum": ["2"] } }],
+        "responses": {
+          "200": { "description": "HTML to paste.", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Embed" } } } },
+          "401": { "$ref": "#/components/responses/Auth" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "409": { "$ref": "#/components/responses/Busy" }
+        }
+      }
+    },
+    "/v1/heroes/{id}/export": {
+      "parameters": [{ "$ref": "#/components/parameters/HeroId" }],
+      "get": {
+        "tags": ["Headers"],
+        "operationId": "exportHero",
+        "summary": "The ZIP download",
+        "description": "index.html, hero.css, hero.js and a layers folder.",
+        "responses": {
+          "200": { "description": "ZIP file.", "content": { "application/zip": { "schema": { "type": "string", "format": "binary" } } } },
+          "401": { "$ref": "#/components/responses/Auth" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "409": { "$ref": "#/components/responses/Busy" }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "apiKey": { "type": "http", "scheme": "bearer", "description": "Your API key (starts with dl_live_), from Plan & API keys in the app." }
+    },
+    "parameters": {
+      "HeroId": { "name": "id", "in": "path", "required": true, "schema": { "type": "string", "pattern": "^[A-Za-z0-9_-]{16}$" } }
+    },
+    "responses": {
+      "Auth": { "description": "Missing or bad API key (code auth).", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } } },
+      "BadRequest": { "description": "Bad body (bad-request, image-url) or bad settings (settings).", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } } },
+      "Credits": { "description": "Out of credits (code credits).", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } } },
+      "NotFound": { "description": "No such header (code not-found).", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } } },
+      "Busy": { "description": "Still being made (busy) or not finished yet (not-ready).", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } } }
+    },
+    "schemas": {
+      "Error": {
+        "type": "object",
+        "required": ["error", "message"],
+        "properties": {
+          "error": { "type": "string", "description": "A short code: auth, credits, not-found, busy, not-ready, too-big, type, bad-request, settings, image-url." },
+          "message": { "type": "string", "description": "A sentence you can show a person." }
+        }
+      },
+      "Me": {
+        "type": "object",
+        "required": ["email", "plan", "credits", "badge"],
+        "properties": {
+          "email": { "type": "string", "format": "email" },
+          "plan": { "type": ["string", "null"], "description": "starter, studio or agency; null on the free plan." },
+          "planStatus": { "type": ["string", "null"] },
+          "credits": {
+            "type": "object",
+            "required": ["plan", "pack", "total"],
+            "properties": { "plan": { "type": "integer" }, "pack": { "type": "integer" }, "total": { "type": "integer" } }
+          },
+          "badge": { "type": "boolean", "description": "True until the account has paid: headers then carry a small credit link." }
+        }
+      },
+      "CreateHero": {
+        "type": "object",
+        "description": "Exactly one of imageBase64, imageUrl or prompt.",
+        "properties": {
+          "imageBase64": { "type": "string", "maxLength": 17000000, "description": "A JPEG, PNG or WebP photo, base64 (a data: prefix is fine). 12 MB at most." },
+          "imageUrl": { "type": "string", "format": "uri", "maxLength": 2000, "description": "A public link to a JPEG, PNG or WebP photo." },
+          "prompt": { "type": "string", "minLength": 3, "maxLength": 800, "description": "Describe the photo you want instead of sending one." },
+          "settings": { "$ref": "#/components/schemas/Settings" }
+        },
+        "oneOf": [{ "required": ["imageBase64"] }, { "required": ["imageUrl"] }, { "required": ["prompt"] }]
+      },
+      "Settings": {
+        "type": "object",
+        "properties": {
+          "eyebrow": { "type": "string", "maxLength": 60 },
+          "headline": { "type": "string", "maxLength": 120 },
+          "sub": { "type": "string", "maxLength": 240 },
+          "buttonText": { "type": "string", "maxLength": 40 },
+          "buttonUrl": { "type": "string", "maxLength": 500, "description": "https, http, mailto, tel or a path like /contact." },
+          "spot": { "type": "string", "enum": ["upper-left", "upper-center", "upper-right", "middle-left", "middle-center", "middle-right", "lower-left", "lower-center", "lower-right"] },
+          "textAfter": { "type": "integer", "minimum": 0, "maximum": 5, "description": "The text sits in front of layers 0 to this number. Higher puts the text closer." },
+          "motion": { "type": "number", "minimum": 0, "maximum": 2, "description": "1 is normal, 0 holds still." },
+          "height": { "type": "integer", "minimum": 50, "maximum": 100, "description": "Percent of the screen height." },
+          "shade": { "type": "number", "minimum": 0, "maximum": 0.8, "description": "Darkens the layers behind the text." },
+          "textColor": { "type": "string", "enum": ["light", "dark"] },
+          "focusX": { "type": "number", "minimum": 0, "maximum": 100, "description": "Where narrow screens crop to, percent from the left." }
+        }
+      },
+      "Layer": {
+        "type": "object",
+        "required": ["index", "depth", "name", "src1920", "src960"],
+        "properties": {
+          "index": { "type": "integer" },
+          "depth": { "type": "number" },
+          "name": { "type": "string" },
+          "src1920": { "type": "string", "format": "uri" },
+          "src960": { "type": "string", "format": "uri" }
+        }
+      },
+      "Hero": {
+        "type": "object",
+        "required": ["id", "status", "createdAt", "layers", "settings", "badge"],
+        "properties": {
+          "id": { "type": "string" },
+          "status": { "type": "string", "enum": ["queued", "working", "done", "failed"] },
+          "error": { "type": "string", "description": "Why it failed, when status is failed." },
+          "createdAt": { "type": "string", "format": "date-time" },
+          "width": { "type": ["integer", "null"] },
+          "height": { "type": ["integer", "null"] },
+          "layers": { "type": "array", "items": { "$ref": "#/components/schemas/Layer" }, "description": "Empty until status is done." },
+          "settings": { "$ref": "#/components/schemas/Settings" },
+          "badge": { "type": "boolean" },
+          "thumb": { "type": ["string", "null"], "format": "uri" }
+        }
+      },
+      "Embed": {
+        "type": "object",
+        "required": ["html", "tags", "short"],
+        "properties": {
+          "html": { "type": "string", "description": "The full header markup, headline included (best for search)." },
+          "tags": { "type": "string", "description": "The stylesheet and script tags to add once per page." },
+          "short": { "type": "string", "description": "The short embed: a div plus the script and stylesheet." }
+        }
+      }
+    }
+  }
+}

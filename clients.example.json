@@ -1,0 +1,4 @@
+[
+  { "id": "florist", "photo": "https://example.com/florist.jpg", "headline": "Fresh every morning" },
+  { "id": "diner", "photo": "https://example.com/diner.jpg", "headline": "Open late on Fridays" }
+]
